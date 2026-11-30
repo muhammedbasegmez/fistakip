@@ -168,6 +168,9 @@ body.kb nav{display:none}
 .sheet .opt:first-of-type{margin-top:12px}
 nav button.on{background:var(--brand-soft);color:var(--brand-ink)}
 .item{border-top:1px solid var(--line);padding:12px 0}
+.sumbar{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:20;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-radius:16px;background:var(--card);border:1.5px solid var(--cardborder);font-size:13px;margin:0 0 12px;box-shadow:0 8px 24px -10px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
+.sumbar b{display:block;font-size:15px}.sumbar.ok{border-color:var(--ok)}.sumbar.bad{border-color:var(--bad)}.sumbar .sp{font-weight:800;white-space:nowrap}.sumbar.ok .sp{color:var(--ok)}.sumbar.bad .sp{color:var(--bad)}
+.item details summary{font-size:13px;color:var(--mut);cursor:pointer;padding:2px 0}
 .item .row input{padding:8px 12px;min-height:44px}
 .thumb{width:48px;height:64px;object-fit:cover;border-radius:10px;background:#000;flex:none}
 .bar{height:8px;background:var(--field);border-radius:99px;overflow:hidden;margin-top:5px}
@@ -675,6 +678,7 @@ function renderReview(){
   const d = draft, sum = itemsSum(d);
   const diff = d.total && Math.abs(sum - d.total) > 0.5;
   view.innerHTML = `<h2>${d.isNew ? 'Kontrol et ve kaydet' : 'Fişi düzenle'}</h2>
+  <div class="sumbar" id="sumbar"></div>
   <div class="card torn">
     ${d.thumb ? `<div style="position:relative"><img src="${d.thumb}" data-act="viewdraft" style="width:100%;max-height:220px;object-fit:contain;border-radius:8px;background:#000;cursor:pointer"><div class="vhint">🔍 Büyüt ve karşılaştır</div></div>` : ''}
     ${d.recheck ? `<div class="note">🔁 ${{fixed:'Ürün toplamı fiş toplamıyla uyuşmadığı için fiş ikinci kez okundu ve fark kapandı.', better:'Ürün toplamı uyuşmadığı için fiş ikinci kez okundu; fark azaldı ama hâlâ kontrol etmelisin.', same:'Ürün toplamı uyuşmadığı için fiş ikinci kez okundu ama fark kapanmadı. Satırları kontrol et.'}[d.recheck] || ''}</div>` : ''}
@@ -684,35 +688,40 @@ function renderReview(){
     <div class="row"><div style="flex:1"><label class="f">Tarih</label><input data-k="date" type="date" value="${esc(d.date)}"></div>
     <div style="flex:1"><label class="f">Fiş toplamı (TL)</label><input data-k="total" inputmode="decimal" value="${d.total || ''}"></div></div>
     ${dateWarn(d.date) ? `<p class="warn">⚠️ ${dateWarn(d.date)}</p>` : `<p class="mut">📅 ${fmtDate(d.date)}</p>`}
-    <p class="mut ${diff ? 'err' : ''}">Ürünlerin toplamı: ${TRY(sum)}${diff ? ' — fiş toplamıyla uyuşmuyor, satırları kontrol et.' : ''}</p>
-    ${diff && d.total > sum ? `<button class="btn alt sm" data-act="adddiff">+ Farkı (${TRY(d.total - sum)}) satır olarak ekle</button>` : ''}
+    <div id="diffbtn"></div>
     <details ${d.warranty ? 'open' : ''} style="margin-top:8px"><summary>🛡️ Garanti / iade süresi (isteğe bağlı)</summary>
       <label class="f">Bitiş tarihi</label><input data-k="warranty" type="date" value="${esc(d.warranty || '')}">
       <div style="margin-top:6px"><button class="btn alt sm" data-act="warr" data-d="14">+14 gün</button><button class="btn alt sm" data-act="warr" data-d="30">+30 gün</button><button class="btn alt sm" data-act="warr" data-d="365">+1 yıl</button><button class="btn alt sm" data-act="warr" data-d="730">+2 yıl</button></div>
       <label class="f">Not (hangi ürün?)</label><input data-k="warrNote" value="${esc(d.warrNote || '')}" placeholder="Örn. blender"></details>
   </div>
   <div class="card"><b>Ürünler (${d.items.length})</b>
-    <div class="sub">Kategoriyi veya adı düzeltirsen uygulama hatırlar ve sonraki fişlerde aynı ürüne uygular.</div><div id="palert"></div>
-    ${groupItems(d.items).map(([c, arr]) => `<div class="catH"><span>${catChip(c)}${esc(c)}</span><span class="sub">${TRY(arr.reduce((s, o) => s + (o.it.line_total || 0), 0))}</span></div>` + arr.map(({it, i}) => `<div class="item">
+    <div class="sub">Ürünler fişteki sırayla. Tutarı düzeltince üstteki toplam anında güncellenir. Ad veya kategoriyi düzeltirsen uygulama hatırlar.</div><div id="palert"></div>
+    ${d.items.map((it, i) => `<div class="item">
       ${it.uncertain ? '<div class="warn">⚠️ Emin değilim, kontrol et</div>' : ''}
+      <div class="sub" style="margin-bottom:4px"><b>${i + 1}.</b>${it.raw ? ' Fişte: ' + esc(it.raw) : ''}</div>
       <input data-i="${i}" data-f="name" value="${esc(it.name)}" placeholder="Ürün adı">
-      ${it.raw && key(it.raw) !== key(it.name) ? `<div class="sub">Fişte: ${esc(it.raw)}</div>` : ''}
       <div class="row" style="margin-top:6px">
         <input data-i="${i}" data-f="qty" inputmode="decimal" value="${it.qty}" style="width:64px" title="Miktar">
         <input data-i="${i}" data-f="unit" value="${esc(it.unit)}" style="width:62px">
         <input data-i="${i}" data-f="line_total" inputmode="decimal" value="${it.line_total}" title="Tutar">
         <button class="btn bad sm" data-act="rm" data-i="${i}" style="margin:0">✕</button>
       </div>
-      <div class="row" style="margin-top:6px">
+      <details style="margin-top:4px"><summary>${catChip(CATS.includes(it.category) ? it.category : 'Diğer')} ${esc(it.category || 'Diğer')} · ${esc(it.generic || '')}</summary><div class="row" style="margin-top:6px">
         <input data-i="${i}" data-f="generic" value="${esc(it.generic)}" placeholder="genel ad">
         <select data-i="${i}" data-f="category">${CATS.map(c => `<option ${c === it.category ? 'selected' : ''}>${c}</option>`).join('')}</select>
-      </div></div>`).join('')).join('')}
+      </div></details></div>`).join('')}
     <button class="btn alt sm" data-act="addrow">+ Satır ekle</button>
   </div>
   <button class="btn" data-act="save">💾 Kaydet</button>
   ${d.isNew ? '' : '<button class="btn bad" data-act="delete">🗑️ Fişi sil</button>'}
   <button class="btn alt" data-act="cancel">Vazgeç</button>`;
-  fillPriceAlerts(); fillMergeHints();
+  updateSum(); fillPriceAlerts(); fillMergeHints();
+}
+function updateSum(){
+  const d = draft; if (!d) return; const sum = itemsSum(d), t = d.total || 0, diff = t && Math.abs(sum - t) > 0.5;
+  const sb = $('#sumbar'); if (sb) { sb.className = 'sumbar ' + (!t ? '' : diff ? 'bad' : 'ok');
+    sb.innerHTML = `<span>Ürünler<b>${TRY(sum)}</b></span><span>Fiş toplamı<b>${t ? TRY(t) : '—'}</b></span><span class="sp">${!t ? 'Toplam gir' : diff ? 'Fark ' + (t - sum > 0 ? '+' : '−') + TRY(Math.abs(t - sum)) : '✓ Tutuyor'}</span>`; }
+  const db = $('#diffbtn'); if (db) db.innerHTML = diff && t > sum ? `<button class="btn alt sm" data-act="adddiff">+ Farkı (${TRY(t - sum)}) satır olarak ekle</button>` : '';
 }
 function onInput(e){
   const t = e.target;
@@ -720,12 +729,12 @@ function onInput(e){
     fdraft[k] = k === 'odo' ? odoNum(t.value) : ['liters', 'unit_price', 'total'].includes(k) ? num(t.value) : (t.type === 'checkbox' ? t.checked : t.value);
     if (['liters', 'unit_price', 'total', 'odo', 'date'].includes(k)) updateFuelWarn(); return; }
   if (!draft) return;
-  if (t.dataset.k) { draft[t.dataset.k] = t.dataset.k === 'total' ? num(t.value) : t.value; return; }
+  if (t.dataset.k) { draft[t.dataset.k] = t.dataset.k === 'total' ? num(t.value) : t.value; if (t.dataset.k === 'total') updateSum(); return; }
   if (t.dataset.f) {
     const it = draft.items[+t.dataset.i], f = t.dataset.f; if (!it) return;
     if (['qty','line_total'].includes(f)) it[f] = num(t.value); else it[f] = t.value;
     if (['name','generic','category'].includes(f)) it.uncertain = false;
-    if (f === 'qty' || f === 'line_total') it.unit_price = it.qty ? +(it.line_total / it.qty).toFixed(2) : 0;
+    if (f === 'qty' || f === 'line_total') { it.unit_price = it.qty ? +(it.line_total / it.qty).toFixed(2) : 0; updateSum(); }
   }
 }
 
@@ -1516,7 +1525,7 @@ async function renderSettings(){
     <input id="pin1" type="password" inputmode="numeric" placeholder="${pinHash() ? 'Mevcut PIN' : '4-8 haneli yeni PIN'}">
     ${pinHash() ? '<button class="btn alt" data-act="rmpin">PIN\'i kaldır</button>' : '<button class="btn" data-act="setpin">PIN koy</button>'}</div>
   <p class="mut">Veriler tarayıcı içinde saklanır. Tarayıcı verilerini temizlersen veya uygulamayı kaldırırsan gider; arada bir yedek indir.</p>
-   <p class="mut" style="text-align:center;font-size:12px">Sürüm v27</p>`;
+   <p class="mut" style="text-align:center;font-size:12px">Sürüm v28</p>`;
   accordion();
   $('#imp').onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()); const recs = Array.isArray(j) ? j : (j.receipts || []); let n = 0, bad = 0, fn = 0;
     for (const r of recs) { if (r && r.id && validDate(r.date) && Array.isArray(r.items)) { await DB.put(r); n++; } else bad++; }
