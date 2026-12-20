@@ -170,6 +170,7 @@ nav button.on{background:var(--brand-soft);color:var(--brand-ink)}
 .item{border-top:1px solid var(--line);padding:12px 0}
 .sumbar{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:20;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-radius:16px;background:var(--card);border:1.5px solid var(--cardborder);font-size:13px;margin:0 0 12px;box-shadow:0 8px 24px -10px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
 .sumbar b{display:block;font-size:15px}.sumbar.ok{border-color:var(--ok)}.sumbar.bad{border-color:var(--bad)}.sumbar .sp{font-weight:800;white-space:nowrap}.sumbar.ok .sp{color:var(--ok)}.sumbar.bad .sp{color:var(--bad)}
+.mtr{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:baseline;font-size:13px;font-variant-numeric:tabular-nums}
 .item details summary{font-size:13px;color:var(--mut);cursor:pointer;padding:2px 0}
 .item .row input{padding:8px 12px;min-height:44px}
 .thumb{width:48px;height:64px;object-fit:cover;border-radius:10px;background:#000;flex:none}
@@ -1308,6 +1309,7 @@ function packAmount(info){
 }
 const sizeLabel = info => { const u = info.size_unit; return info.size > 0 && u ? `${(info.pack || 1) > 1 ? info.pack + '×' : ''}${fmtN(info.size)} ${u}` : ''; };
 /* tek ürün satırını ortak birime (₺/lt, ₺/kg, ₺/adet) çevirir; paket boyutu bilinmiyorsa known:false */
+const cmpBaseMap = () => LS.get('cmpbase', {});
 function normOf(it, info){
   const u = uk(it.unit);
   if (u === 'kg' || u === 'lt') return {base:u, price:it.unit_price, known:true, sizeLabel:u};
@@ -1317,12 +1319,13 @@ function normOf(it, info){
 function buildCompare(all){
   const pi = pinfoMap(), types = {};
   for (const r of all) for (const it of r.items) {
-    if (!(it.unit_price > 0)) continue; const info = getInfo(it, pi); if (!info.type) continue; const n = normOf(it, info);
+    if (!(it.unit_price > 0)) continue; const info = getInfo(it, pi); if (!info.type) continue; let n = normOf(it, info);
+    if (cmpBaseMap()[info.type] === 'adet') n = {base:'adet', price:it.unit_price, known:true, sizeLabel:n.known ? n.sizeLabel : ''};
     const T = types[info.type] = types[info.type] || {type:info.type, groups:{}, n:0, spent:0}; T.n++; T.spent += it.line_total || 0;
     const gk = n.base + (n.known ? '' : '?'), G = T.groups[gk] = T.groups[gk] || {gk, base:n.base, known:n.known, vars:{}};
     const vk = key(info.brand || it.name) + '|' + n.sizeLabel;
     const V = G.vars[vk] = G.vars[vk] || {vk, title:info.brand || it.name, hasBrand:!!info.brand, sizeLabel:n.sizeLabel, detail:info.detail, info, pts:[], pks:new Set()};
-    V.pts.push({d:r.date, s:r.store, p:n.price, pack:it.unit_price}); V.pks.add(ikey(it)); }
+    V.pts.push({d:r.date, s:r.store, p:n.price, pack:it.unit_price, spent:it.line_total || 0, qty:it.qty > 0 ? it.qty : 1, au:uk(it.unit), vol:n.price > 0 ? (it.line_total || 0) / n.price : 0}); V.pks.add(ikey(it)); }
   for (const T of Object.values(types)) for (const G of Object.values(T.groups)) {
     G.list = Object.values(G.vars).map(V => { V.pts.sort((a, b) => a.d.localeCompare(b.d)); V.last = V.pts[V.pts.length - 1]; V.avg = V.pts.reduce((s, x) => s + x.p, 0) / V.pts.length; return V; }).sort((a, b) => a.last.p - b.last.p); }
   return types;
@@ -1387,21 +1390,59 @@ function cmpHubCard(all){
     ${list.length > 5 ? `<button class="btn alt sm" data-act="cmpall">${cmpAll ? 'Daha az göster' : `Tümünü gör (${list.length})`}</button>` : ''}</div>`;
 }
 
+/* aylara göre ortalama birim fiyat (tüm geçmiş aylar) */
+function monthAvg(pts){ const m = {}; pts.forEach(x => { const k = x.d.slice(0, 7); (m[k] = m[k] || []).push(x.p); });
+  return Object.keys(m).sort().map(k => ({m:k, p:m[k].reduce((a, b) => a + b, 0) / m[k].length})); }
+const mLab = (k, withYear) => MONTHS[+k.slice(5) - 1].slice(0, 3) + (withYear ? ' ' + k.slice(2, 4) : '');
+function trendHtml(ma, lab){
+  if (ma.length < 2) return ''; const show = ma.slice(-6), yrs = new Set(show.map(x => x.m.slice(0, 4))).size > 1;
+  const a = ma[ma.length - 2].p, b = ma[ma.length - 1].p, c = pct(b, a), f = ma[0].p, tc = pct(b, f);
+  return `<div class="mtr">${show.map((x, i) => `${i ? '<span class="sub"> → </span>' : ''}<span><span class="sub">${mLab(x.m, yrs)}</span> <b>${TRY(x.p)}</b></span>`).join('')}</div>
+    <div class="sub">${Math.abs(c) >= 0.5 ? `Geçen aya göre ${arrow(c)}` : 'Geçen aya göre değişmedi'}${ma.length > 2 && Math.abs(tc) >= 0.5 ? ` · ${mLab(ma[0].m, yrs)}'dan beri ${arrow(tc)}` : ''}</div>`;
+}
+function monthSpend(T){
+  const mg = Object.values(T.groups).filter(G => G.known).sort((a, b) => b.list.reduce((s, V) => s + V.pts.length, 0) - a.list.reduce((s, V) => s + V.pts.length, 0))[0];
+  const M = {};
+  for (const G of Object.values(T.groups)) for (const V of G.list) for (const x of V.pts) { const o = M[x.d.slice(0, 7)] = M[x.d.slice(0, 7)] || {m:x.d.slice(0, 7), spent:0, n:0, gs:0, gv:0, q:0, qs:0}; o.spent += x.spent; o.n++;
+    if (x.au === 'adet' || !x.au) { o.q += x.qty; o.qs += x.spent; }
+    if (G === mg && x.vol > 0) { o.gs += x.spent; o.gv += x.vol; } }
+  const rows = Object.values(M).sort((a, b) => a.m.localeCompare(b.m)); rows.forEach((o, i) => { o.p = o.gv > 0 ? o.gs / o.gv : 0; o.pa = o.q > 0 ? o.qs / o.q : 0; const pv = rows[i - 1]; o.c = pv && pv.p > 0 && o.p > 0 ? pct(o.p, pv.p) : null; o.ca = pv && pv.pa > 0 && o.pa > 0 ? pct(o.pa, pv.pa) : null; });
+  return {rows, mg};
+}
+function spendCard(T){
+  const {rows, mg} = monthSpend(T); if (!rows.length) return '';
+  const lab = mg ? BASE_LABEL[mg.base] : '', yr = new Set(rows.map(x => x.m.slice(0, 4))).size > 1, tot = rows.reduce((s, x) => s + x.spent, 0);
+  return `<div class="card"><b>Aylara göre harcama</b> <span class="sub">${esc(cap(T.type))} · toplam ${TRY(tot)}</span>
+    ${[...rows].reverse().slice(0, 12).map(o => `<div class="li" style="cursor:default;align-items:center"><div><div><b>${MONTHS[+o.m.slice(5) - 1]}${yr ? ' ' + o.m.slice(0, 4) : ''}</b></div>
+      <div>${o.q > 0 ? `${Number.isInteger(o.q) ? o.q : n1(o.q)} adet · adet başı ${TRY(o.pa)}${o.ca !== null && Math.abs(o.ca) >= 0.5 ? ' ' + arrow(o.ca) : ''}` : `${o.n} alım`}</div>
+      ${o.p && mg && mg.base !== 'adet' ? `<div class="sub">${TRY(o.p)}/${lab}${o.c !== null && Math.abs(o.c) >= 0.5 ? ' ' + arrow(o.c) : ''} · ${o.n} alım</div>` : (o.q > 0 ? `<div class="sub">${o.n} alım</div>` : '')}</div><b style="font-size:17px">${TRY(o.spent)}</b></div>`).join('')}
+    ${mg ? `<div class="sub" style="margin-top:6px">Sağdaki tutar o ay ürüne ödediğin toplamdır. Adet başı fiyat toplam tutarın adede bölümüdür; kg/lt fiyatı farklı boyutlar doğru ağırlıklanarak hesaplanır.</div>` : ''}</div>`;
+}
+function groupChange(G){
+  const vm = G.list.map(V => Object.fromEntries(monthAvg(V.pts).map(x => [x.m, x.p]))), ms = [...new Set(vm.flatMap(o => Object.keys(o)))].sort(), out = [];
+  for (let i = 1; i < ms.length; i++) { const a = ms[i - 1], b = ms[i], cs = vm.filter(o => o[a] && o[b]).map(o => pct(o[b], o[a])); if (cs.length) out.push({a, b, c:cs.reduce((x, y) => x + y, 0) / cs.length}); }
+  return out;
+}
 /* ---- karşılaştırma ekranı ---- */
 async function renderCompare(){
   const all = await DB.all(), T = buildCompare(all)[cmpType];
   if (!T) { cmpType = null; return render(); }
   const groups = Object.values(T.groups).sort((a, b) => (b.known - a.known) || (b.list.length - a.list.length));
   const mg = mainGroup(T);
+  const adetMode = cmpBaseMap()[T.type] === 'adet', canAdet = adetMode || Object.values(T.groups).some(G => G.known && (G.base === 'kg' || G.base === 'lt'));
   let html = `<button class="btn alt sm" data-act="cmpback">← Geri</button><h2>${esc(cap(T.type))}</h2><div id="cmpstat" class="sub"></div>`;
+  if (canAdet) html += `<button class="btn alt sm" data-act="cmpbase" style="margin-bottom:10px">${adetMode ? '⚖️ kg/lt başına göster' : '🔢 Adet (paket) başına göster'}</button>`;
+  html += spendCard(T);
   for (const G of groups) {
     const lab = BASE_LABEL[G.base], lo = G.list[0].last.p;
     html += `<div class="card"><b>${G.known ? `Birim fiyat (₺/${lab})` : 'Paket boyutu bilinmeyenler'}</b> <span class="sub">${G.list.length} çeşit</span>
       ${G.known ? '' : '<div class="sub">Boyut bilinmediği için adet fiyatı gösteriliyor ve karşılaştırmaya katılmıyor. Satıra dokunup boyutu girersen katılır.</div>'}`;
+    if (G.known) { const gc = groupChange(G); const yr = new Set(gc.flatMap(x => [x.a.slice(0, 4), x.b.slice(0, 4)])).size > 1;
+      html += gc.length ? `<div style="margin:8px 0 4px"><div class="sub" style="font-weight:700">Aylara göre fiyat değişimi</div><div class="sub">Aynı marka ve boyut, kendi önceki ayıyla kıyaslanır.</div>${gc.slice(-5).map(x => `<div class="pl"><span>${mLab(x.a, yr)} → ${mLab(x.b, yr)}</span><b>${Math.abs(x.c) >= 0.5 ? arrow(x.c) : 'değişmedi'}</b></div>`).join('')}</div>` : `<div class="sub" style="margin:8px 0">📈 Aylara göre fiyat değişimi için aynı ürünü (aynı marka ve boyut) en az iki farklı ayda alman gerekir.</div>`; }
     html += G.list.map((V, i) => { const l = V.last, more = G.known && i > 0 ? pct(l.p, lo) : 0;
       return `<div class="vr" data-act="cmpedit" data-g="${esc(G.gk)}" data-v="${esc(V.vk)}"><div><div>${G.known && G.list.length > 1 && i === 0 ? '✅ ' : ''}<b>${esc(V.title)}</b>${V.sizeLabel && G.known ? ` <span class="badge">${esc(V.sizeLabel)}</span>` : ''}</div>
         ${V.detail ? `<div class="sub">${esc(V.detail)}</div>` : ''}
-        <div class="sub">Son alım: ${shortDate(l.d)} · ${esc(l.s)} · paket ${TRY(l.pack)}${V.pts.length > 1 ? ` · ${V.pts.length} kez, ort. ${TRY(V.avg)}/${lab}` : ''}</div></div>
+        <div class="sub">Son alım: ${shortDate(l.d)} · ${esc(l.s)} · paket ${TRY(l.pack)}${V.pts.length > 1 ? ` · ${V.pts.length} kez, ort. ${TRY(V.avg)}/${lab}` : ''}</div>${G.known ? (() => { const vt = trendHtml(monthAvg(V.pts), lab); return vt ? `<div style="margin-top:4px">${vt}</div>` : ''; })() : ''}</div>
         <div class="px"><b>${TRY(l.p)}/${esc(lab)}</b>${more >= 0.5 ? `<div class="up" style="font-size:12px">+%${more.toFixed(0)}</div>` : ''}</div></div>`; }).join('');
     if (G.known && G.list.length > 1) { const ds = G.list.map(V => V.last.d).sort(), gap = Math.round(dayNum(ds[ds.length - 1]) - dayNum(ds[0]));
       if (gap > 21) html += `<p class="warn">⚠️ Son alımlar arasında ${gap} gün var; fiyat farkının bir kısmı zamdan olabilir.</p>`;
@@ -1525,7 +1566,7 @@ async function renderSettings(){
     <input id="pin1" type="password" inputmode="numeric" placeholder="${pinHash() ? 'Mevcut PIN' : '4-8 haneli yeni PIN'}">
     ${pinHash() ? '<button class="btn alt" data-act="rmpin">PIN\'i kaldır</button>' : '<button class="btn" data-act="setpin">PIN koy</button>'}</div>
   <p class="mut">Veriler tarayıcı içinde saklanır. Tarayıcı verilerini temizlersen veya uygulamayı kaldırırsan gider; arada bir yedek indir.</p>
-   <p class="mut" style="text-align:center;font-size:12px">Sürüm v28</p>`;
+   <p class="mut" style="text-align:center;font-size:12px">Sürüm v31</p>`;
   accordion();
   $('#imp').onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()); const recs = Array.isArray(j) ? j : (j.receipts || []); let n = 0, bad = 0, fn = 0;
     for (const r of recs) { if (r && r.id && validDate(r.date) && Array.isArray(r.items)) { await DB.put(r); n++; } else bad++; }
@@ -1648,6 +1689,7 @@ document.addEventListener('click', async e => {
     download('yakit-' + today() + '.csv', '\ufeff' + rows.map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(';')).join('\n'), 'text/csv'); }
   else if (a === 'fwipe') { if (confirm('TÜM yakıt kayıtları silinecek. Emin misin?')) { await DB.clear('fuel'); toast('Yakıt kayıtları silindi'); renderSettings(); } }
   else if (a === 'cmp') { cmpFrom = tab; cmpType = el.dataset.t; show('rapor'); }
+  else if (a === 'cmpbase') { const m = cmpBaseMap(); if (m[cmpType] === 'adet') delete m[cmpType]; else m[cmpType] = 'adet'; LS.set('cmpbase', m); renderCompare(); }
   else if (a === 'cmpback') { cmpType = null; show(cmpFrom); }
   else if (a === 'cmpall') { cmpAll = !cmpAll; renderReport(); }
   else if (a === 'cmpai') doCmpAI();
@@ -1966,6 +2008,23 @@ function fixNav(){
 }
 ['load','resize','orientationchange','pageshow','focusout'].forEach(ev => addEventListener(ev, () => { fixNav(); setTimeout(fixNav, 250); setTimeout(fixNav, 900); }));
 document.addEventListener('click', () => setTimeout(fixNav, 350));
+
+/* soldan sağa kenar kaydırma = geri */
+(() => { let sx = 0, sy = 0, st = 0, on = false;
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; on = e.touches.length === 1 && t.clientX < 28; sx = t.clientX; sy = t.clientY; st = Date.now(); }, {passive:true});
+  document.addEventListener('touchend', e => { if (!on) return; on = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = Math.abs(t.clientY - sy);
+    if (dx > 70 && dy < 60 && Date.now() - st < 800) goBack(); }, {passive:true});
+  function goBack(){
+    if ($('#rdov')) return;
+    const vx = $('#vx'); if ($('#viewer') && vx) return vx.click();
+    const dlg = $('#dlg'); if (dlg && dlg.open) return dlg.close();
+    if (cmpType) { cmpType = null; return show(cmpFrom); }
+    if (detailId) { detailId = null; return show(tab); }
+    if (document.querySelector('[data-act=shopback]')) return document.querySelector('[data-act=shopback]').click();
+    if (tab === 'ekle' && (draft || photos.length)) return;
+    if (tab !== 'fisler') show('fisler');
+  }
+})();
 </script>
 </body>
 </html>
