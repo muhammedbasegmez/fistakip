@@ -1,5 +1,5 @@
-const V = 'fis-v38';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const V = 'fis-v39';
+const FILES = ['./', './index.html', './manifest.webmanifest', './app-192.png', './app-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES)));
