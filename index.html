@@ -106,7 +106,6 @@ body.kb nav{display:none}
 #okf path{stroke-dasharray:30;stroke-dashoffset:30;animation:okd .45s .15s ease-out forwards}
 @keyframes okp{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.08);opacity:1}40%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
 @keyframes okd{to{stroke-dashoffset:0}}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
 .more{padding:0}.more>summary{padding:15px 16px;font-weight:700;cursor:pointer;list-style:none}.more>summary::-webkit-details-marker{display:none}.more>summary::after{content:'▾';float:right;color:var(--mut)}.more[open]>summary::after{content:'▴'}
 .more>.card{box-shadow:none;border:0;border-top:1px solid var(--line);border-radius:0;margin:0}
 .card.acc>b{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:2px 0;min-height:30px}
@@ -218,7 +217,53 @@ dialog::backdrop{background:rgba(8,11,15,.5);-webkit-backdrop-filter:blur(3px);b
 .vr:first-of-type{border-top:0}
 .vr .px{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .aitext{white-space:pre-wrap;font-size:15px;line-height:1.5}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ---- hareket sistemi (hafif, tek yönlü; azaltılmış harekette kapanır) ---- */
+.noanim *,.noanim *::before,.noanim *::after{animation:none!important;transition:none!important}.noanim .pline{stroke-dashoffset:0}
+
+/* ---- animasyon ilkeleri: ezilme/gerilme, devam hareketi, abartılı geri bildirim, ikincil hareket ---- */
+.btn,.seg button,nav button,.ftile{transition:transform .32s cubic-bezier(.3,1.7,.5,1),background .2s,color .2s,opacity .2s}
+.btn:active,.seg button:active{transform:scale(1.025,.94);transition-duration:.08s}
+nav button:active{transform:scale(1.06,.92);transition-duration:.08s}
+nav button.fab:active{transform:scale(1.08,.86)}
+.li{transition:transform .28s cubic-bezier(.3,1.5,.5,1),background .2s}.li:active{transform:scale(.985,.972);transition-duration:.08s}
+dialog[open]{animation:dlgIn .36s cubic-bezier(.2,.9,.3,1.22)}
+#toast{animation:tin .34s cubic-bezier(.2,.9,.3,1.3)}
+.sumbar.shake{animation:shake .42s cubic-bezier(.36,.07,.19,.97)}
+.sumbar.pop{animation:spop .5s cubic-bezier(.2,.9,.3,1.5)}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+@keyframes spop{0%{transform:scale(1)}40%{transform:scale(1.045)}100%{transform:scale(1)}}
+.li.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%{background:var(--brand-soft);box-shadow:0 0 0 0 var(--brand)}30%{box-shadow:0 0 0 6px transparent}100%{background:transparent}}
+.item.out{animation:itemout .2s ease-in forwards;overflow:hidden}
+@keyframes itemout{0%{transform:translateX(0)}25%{transform:translateX(6px)}100%{transform:translateX(-60px);opacity:0;max-height:0;padding:0;margin:0}}
+.btn.stick{position:sticky;bottom:calc(92px + env(safe-area-inset-bottom) * .3 - var(--d,0px));z-index:15;box-shadow:0 12px 26px -8px rgba(0,0,0,.65)}
+.btn.sm,.seg button{min-height:44px}
+#fwarn p{animation:cin .3s cubic-bezier(.2,.9,.3,1.2) both}
+.ftiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.ftile{background:var(--card);border:1px solid var(--cardborder);border-radius:18px;padding:12px 14px}
+.ftile b{display:block;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}.ftile span{font-size:12.5px;color:var(--mut)}
+.vin{animation:vfade .2s ease-out}
+@keyframes vfade{from{opacity:.0}to{opacity:1}}
+@keyframes cin{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+.vin>*{animation:cin .42s cubic-bezier(.2,.8,.2,1) both}
+.vin>*:nth-child(2){animation-delay:.04s}.vin>*:nth-child(3){animation-delay:.08s}.vin>*:nth-child(4){animation-delay:.12s}.vin>*:nth-child(5){animation-delay:.16s}.vin>*:nth-child(6){animation-delay:.2s}.vin>*:nth-child(n+7){animation-delay:.24s}
+.tbar{transform-box:fill-box;transform-origin:bottom;animation:grow .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.pline{stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 1.1s .1s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pdot{animation:wf .4s .8s ease-out both}
+.btn,.li,.seg button,.ftile{transition:transform .14s ease,background .2s,color .2s,opacity .2s}
+.li:active,.ftile:active{transform:scale(.985)}
+dialog[open]{animation:dlgIn .28s cubic-bezier(.2,.9,.3,1)}
+dialog[open]::backdrop{animation:wf .22s ease-out}
+@keyframes dlgIn{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
+#toast{animation:tin .24s cubic-bezier(.2,.9,.3,1)}
+@keyframes tin{from{opacity:0;transform:translate(-50%,12px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+nav button.on svg{animation:navpop .34s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes navpop{0%{transform:scale(.8)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+.hero{background-size:140% 140%;animation:heroPan 14s ease-in-out infinite alternate}
+@keyframes heroPan{from{background-position:0% 40%}to{background-position:100% 60%}}
+
 </style>
 </head>
 <body>
@@ -249,7 +294,17 @@ const $ = s => document.querySelector(s);
 const view = $('#view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TRY = n => (Number(n) || 0).toLocaleString('tr-TR', {style:'currency', currency:'TRY'});
-const num = v => { if (typeof v === 'string') v = parseFloat(v.replace(',', '.')); return Number.isFinite(v) ? v : 0; };
+/* Hoşgörülü sayı okuma (Postel): "1.234,56", "1,234.56", "₺1 234,5", "45230" hepsi doğru okunur.
+   Tek ayraç: virgül ondalıktır; nokta ondalıktır (JS sayıları böyle yazılır). İki ayraç birlikte: sonuncusu ondalıktır. */
+const num = v => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0; if (typeof v !== 'string') return 0;
+  let s = v.replace(/[^\d.,-]/g, ''); const neg = s.startsWith('-'); s = s.replace(/-/g, ''); if (!/\d/.test(s)) return 0;
+  const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+  if (lc >= 0 && ld >= 0) s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (lc >= 0) s = s.split(',').length > 2 ? s.replace(/,/g, '') : s.replace(',', '.');
+  else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, '');
+  const n = parseFloat(s); return Number.isFinite(n) ? (neg ? -n : n) : 0;
+};
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const validDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : '';
 const dayNum = d => { const [y,m,dd] = d.split('-').map(Number); return Date.UTC(y, m-1, dd) / 864e5; };
@@ -525,12 +580,12 @@ applyTheme();
 if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch(e) {} }
 
 /* ================= durum ================= */
-let fdraft = null, fph = [], fshowAll = false;
+let fdraft = null, fph = [], fshowAll = false, fperiod = 'ay';
 let repSec = 'harcama', selMode = false, selSet = new Set(), visIds = [], calSel = '', repCat = '', shopOpen = false, swiped = false, fabLong = false;
 let cmpType = null, cmpFrom = 'rapor', cmpAll = false, enriching = false, enrichFail = 0, cmpSet = new Set();
 let tab = 'ekle', draft = null, repMonth = '', detailId = null, detailFrom = 'fisler', photos = [], busy = false, qText = '', qStore = '';
 const skel = () => '<div class="sk" style="height:34px;width:46%;margin:10px 2px 18px"></div>' + '<div class="sk" style="height:92px;margin-bottom:14px"></div>'.repeat(3);
-function show(t){ if (t !== tab && (t === 'fisler' || t === 'rapor')) view.innerHTML = skel(); tab = t; view.classList.remove('vin'); void view.offsetWidth; view.classList.add('vin'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); render(); window.scrollTo(0,0); }
+function show(t){ if (t !== tab && (t === 'fisler' || t === 'rapor')) view.innerHTML = skel(); tab = t; if (t !== 'ekle') { try { localStorage.setItem('lasttab', t); } catch(e) {} } animNext = true; view.classList.remove('vin'); void view.offsetWidth; view.classList.add('vin'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); render(); window.scrollTo(0,0); }
 function render(){ ({ekle:renderAdd, fisler:renderList, yakit:renderFuel, rapor:renderReport, ayar:renderSettings})[tab](); }
 const itemsSum = r => r.items.reduce((s, i) => s + (i.line_total || 0), 0);
 const rcTotal = x => x.total || itemsSum(x);
@@ -713,14 +768,15 @@ function renderReview(){
       </div></details></div>`).join('')}
     <button class="btn alt sm" data-act="addrow">+ Satır ekle</button>
   </div>
-  <button class="btn" data-act="save">💾 Kaydet</button>
+  <button class="btn stick" data-act="save">💾 Kaydet</button>
   ${d.isNew ? '' : '<button class="btn bad" data-act="delete">🗑️ Fişi sil</button>'}
   <button class="btn alt" data-act="cancel">Vazgeç</button>`;
   updateSum(); fillPriceAlerts(); fillMergeHints();
 }
 function updateSum(){
   const d = draft; if (!d) return; const sum = itemsSum(d), t = d.total || 0, diff = t && Math.abs(sum - t) > 0.5;
-  const sb = $('#sumbar'); if (sb) { sb.className = 'sumbar ' + (!t ? '' : diff ? 'bad' : 'ok');
+  const sb = $('#sumbar'); if (sb) { const st = !t ? '' : diff ? 'bad' : 'ok', pv = sb.dataset.st; sb.className = 'sumbar ' + st; sb.dataset.st = st;
+    if (pv !== undefined && pv !== st && (st === 'bad' || st === 'ok')) { const c = st === 'bad' ? 'shake' : 'pop'; void sb.offsetWidth; sb.classList.add(c); setTimeout(() => sb.classList.remove(c), 600); }
     sb.innerHTML = `<span>Ürünler<b>${TRY(sum)}</b></span><span>Fiş toplamı<b>${t ? TRY(t) : '—'}</b></span><span class="sp">${!t ? 'Toplam gir' : diff ? 'Fark ' + (t - sum > 0 ? '+' : '−') + TRY(Math.abs(t - sum)) : '✓ Tutuyor'}</span>`; }
   const db = $('#diffbtn'); if (db) db.innerHTML = diff && t > sum ? `<button class="btn alt sm" data-act="adddiff">+ Farkı (${TRY(t - sum)}) satır olarak ekle</button>` : '';
 }
@@ -1080,12 +1136,12 @@ async function applyMerges(){
 }
 
 /* ================= YAKIT ================= */
-const FUELS = ['Benzin', 'Motorin', 'LPG', 'Elektrik', 'Diğer'];
+const FUELS = ['Benzin', 'Motorin', 'Diğer'];
 const funit = t => t === 'Elektrik' ? 'kWh' : 'L';
 const STATIONS = {'opet':'Opet', 'shell':'Shell', 'bp':'BP', 'petrol ofisi':'Petrol Ofisi', 'po':'Petrol Ofisi', 'totalenergies':'TotalEnergies', 'total':'TotalEnergies',
   'aytemiz':'Aytemiz', 'lukoil':'Lukoil', 'alpet':'Alpet', 'kadoil':'Kadoil', 'sunpet':'Sunpet', 'moil':'Moil', 'parkoil':'Parkoil', 'termo':'Termo', 'turkuaz':'Turkuaz'};
 const n1 = (v, d = 1) => (Number(v) || 0).toLocaleString('tr-TR', {minimumFractionDigits:d, maximumFractionDigits:d});
-const odoNum = v => parseInt(String(v).replace(/[^\d]/g, ''), 10) || 0;
+const odoNum = v => { let s = String(v == null ? '' : v); if (s.includes(',')) s = s.split(',')[0]; return parseInt(s.replace(/[^\d]/g, ''), 10) || 0; };
 const r2 = v => Math.round((Number(v) || 0) * 100) / 100;
 const vehicle = () => LS.get('vehicle', {name:'', fuel:'Benzin'});
 function normStation(s){ s = String(s || '').trim(); const l = key(s);
@@ -1096,19 +1152,17 @@ function learnStation(s){ if (!s) return; const a = LS.get('fstations', []); if 
 function normFuel(t, name){
   if (FUELS.includes(t) && t !== 'Diğer') return t;
   const s = key((t || '') + ' ' + (name || ''));
-  if (/elektrik|kwh|şarj|sarj/.test(s)) return 'Elektrik';
-  if (/lpg|otogaz/.test(s)) return 'LPG';
   if (/motorin|dizel|diesel/.test(s)) return 'Motorin';
   if (/benzin|kur[sş]unsuz|95|98|v-?power|unleaded|ecto|nitro/.test(s)) return 'Benzin';
   return vehicle().fuel || 'Benzin';
 }
 const FUEL_PROMPT = `Bu bir Türkiye akaryakıt istasyonu fişi fotoğrafı. Fişi oku ve SADECE şu JSON'u döndür:
-{"station":"istasyon markası","branch":"","date":"YYYY-MM-DD","time":"HH:MM","fuel_type":"Benzin|Motorin|LPG|Elektrik|Diğer","product":"fişte yazan yakıt adı","liters":0,"unit_price":0,"total":0,"odometer":0,"plate":"","payment":""}
+{"station":"istasyon markası","branch":"","date":"YYYY-MM-DD","time":"HH:MM","fuel_type":"Benzin|Motorin|Diğer","product":"fişte yazan yakıt adı","liters":0,"unit_price":0,"total":0,"odometer":0,"plate":"","payment":""}
 Kurallar:
 - Tutarlar TL, ondalık ayırıcı nokta olan sayı olsun. liters: litre (elektrikte kWh). unit_price: litre başına fiyat (TL/LT). total: yakıt için ödenen tutar.
 - Tarih Türk fişlerinde GG.AA.YYYY veya GG/AA/YYYY yazar (gün önce gelir); YYYY-MM-DD yap. Saat varsa time alanına yaz.
 - station: fiş başlığındaki istasyon markası (Opet, Shell, BP, Petrol Ofisi, TotalEnergies, Aytemiz, Lukoil, Alpet, Kadoil gibi). Resmi ünvandan "Petrolcülük A.Ş." gibi ekleri at. Adres satırındaki yer adlarını marka sanma. Bayi veya şube adı varsa branch alanına yaz.
-- fuel_type: Kurşunsuz 95/98, V-Power gibi benzin türleri → Benzin; motorin, dizel, Eurodiesel → Motorin; LPG, otogaz → LPG; elektrikli şarj → Elektrik. product alanına fişteki adı aynen yaz.
+- fuel_type: Kurşunsuz 95/98, V-Power gibi benzin türleri → Benzin; motorin, dizel, Eurodiesel → Motorin. product alanına fişteki adı aynen yaz.
 - Fişte yakıtın yanında başka ürün (kahve, market ürünü) varsa yalnızca yakıt satırını al; total o satırın tutarı olsun.
 - Litre × birim fiyat ≈ total olmalıdır; olmuyorsa değerleri tekrar kontrol et.
 - odometer: fişte km veya kilometre bilgisi açıkça yazıyorsa o sayı, yoksa 0. plate: plaka yazıyorsa onu yaz.
@@ -1134,25 +1188,63 @@ function makeFuelDraft(data, thumb){
 }
 /* Dolu depodan dolu depoya tüketim: iki dolu depo arasındaki tüm yakıt, o aradaki km'ye bölünür (yakıt türüne göre ayrı) */
 function fuelSegments(all){
-  const out = [], by = {};
-  all.filter(r => r.odo > 0 && r.liters > 0).forEach(r => (by[r.fuel] = by[r.fuel] || []).push(r));
+  /* Kronolojik sırada (tarih, saat, giriş zamanı) yakıt türü başına ayrı çalışır.
+     Dolu depo → dolu depo arasındaki tüm yakıt (araya giren kısmi dolumlar dahil), arada gidilen km'ye bölünür.
+     Kilometresiz kısmi dolum tutara/litreye eklenir; kilometresiz DOLU depo zinciri koparır (mesafe bilinmez). */
+  const out = [], by = {}, issues = {};
+  all.filter(r => r.liters > 0).forEach(r => (by[r.fuel] = by[r.fuel] || []).push(r));
   for (const [fuel, arr] of Object.entries(by)) {
-    arr.sort((a, b) => a.odo - b.odo || a.date.localeCompare(b.date));
-    let base = null, l = 0, c = 0;
+    arr.sort((a, b) => a.date.localeCompare(b.date) || String(a.time || '').localeCompare(String(b.time || '')) || (a.created || 0) - (b.created || 0) || (a.odo || 0) - (b.odo || 0));
+    let base = null, l = 0, c = 0, n = 0;
+    const reset = odo => { base = odo; l = 0; c = 0; n = 0; };
     for (const r of arr) {
-      if (base === null) { if (r.full) { base = r.odo; l = 0; c = 0; } continue; }
-      l += r.liters; c += r.total;
-      if (r.full) { const dist = r.odo - base;
-        if (dist > 0) { const l100 = l / dist * 100; out.push({id:r.id, fuel, date:r.date, dist, liters:l, cost:c, l100, perKm:c / dist, odd:l100 < 2 || l100 > 40}); }
-        base = r.odo; l = 0; c = 0; }
+      const odo = r.odo > 0 ? r.odo : 0;
+      if (base === null) { if (r.full && odo) reset(odo); continue; }
+      l += r.liters; c += r.total; n++;
+      if (!r.full) continue;
+      if (!odo) { base = null; issues[r.id] = 'nokm'; continue; }
+      const dist = odo - base;
+      if (dist <= 0) { issues[r.id] = 'km'; reset(odo); continue; }
+      const l100 = l / dist * 100;
+      out.push({id:r.id, fuel, date:r.date, dist, liters:l, cost:c, l100, perKm:c / dist, fills:n, odd:l100 < 2 || l100 > 40 || dist < 5});
+      reset(odo);
     }
   }
-  return out.sort((a, b) => a.date.localeCompare(b.date));
+  out.sort((a, b) => a.date.localeCompare(b.date)); out.issues = issues; return out;
+}
+const isoLocal = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const addDaysISO = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return isoLocal(new Date(y, m - 1, d + n)); };
+const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+function fuelRange(p){
+  const t = today();
+  if (p === 'ay') { const k = t.slice(0, 7); return {from:k + '-01', to:k + '-31', pf:prevMonth(k) + '-01', pt:prevMonth(k) + '-31', label:'Bu ay'}; }
+  if (p === '3ay') { const f = addDaysISO(t, -89); return {from:f, to:t, pf:addDaysISO(f, -90), pt:addDaysISO(f, -1), label:'Son 3 ay'}; }
+  if (p === 'yil') return {from:t.slice(0, 4) + '-01-01', to:t.slice(0, 4) + '-12-31', pf:'', pt:'', label:t.slice(0, 4)};
+  return {from:'', to:'9999-12-31', pf:'', pt:'', label:'Tüm zamanlar'};
+}
+function fuelStats(all, segs, main, from, to){
+  const recs = all.filter(r => (!from || r.date >= from) && r.date <= to), mr = recs.filter(r => r.fuel === main);
+  const sg = segs.filter(x => x.fuel === main && !x.odd && (!from || x.date >= from) && x.date <= to);
+  const sum = (arr, f) => arr.reduce((s, x) => s + f(x), 0), spent = sum(recs, r => r.total), liters = sum(mr, r => r.liters), mSpent = sum(mr, r => r.total);
+  const dist = sum(sg, x => x.dist), sl = sum(sg, x => x.liters), sc = sum(sg, x => x.cost);
+  return {n:recs.length, spent, liters, avgPrice:liters ? mSpent / liters : 0, dist, cons:dist ? sl / dist * 100 : 0, perKm:dist ? sc / dist : 0, segN:sg.length};
+}
+function consChart(sg, avg){
+  const arr = sg.slice(-12); if (!arr.length) return '';
+  const W = 320, H = 110, n = arr.length, bw = Math.min(22, (W - 8) / n - 6), gap = n > 1 ? (W - n * bw) / (n - 1) : 0, mx = Math.max(...arr.map(x => x.l100), avg || 0, 1) * 1.15, base = H - 16;
+  const yv = v => base - v / mx * (base - 14);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;margin-top:8px">
+    ${avg ? `<line class="avgl" x1="0" x2="${W}" y1="${yv(avg).toFixed(1)}" y2="${yv(avg).toFixed(1)}"/>` : ''}
+    ${arr.map((x, i) => { const px = n === 1 ? (W - bw) / 2 : i * (bw + gap), y = yv(x.l100), last = i === n - 1;
+      return `<rect class="tbar grow${last ? ' on' : ''}" style="animation-delay:${i * 40}ms${x.odd ? ';fill:var(--bad);opacity:.5' : ''}" x="${px.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(base - y, 1).toFixed(1)}" rx="3"/>
+      <text x="${(px + bw / 2).toFixed(1)}" y="${(y - 3).toFixed(1)}" font-size="8" class="tval${last ? ' on' : ''}" text-anchor="middle">${n1(x.l100)}</text>
+      <text x="${(px + bw / 2).toFixed(1)}" y="${H - 3}" font-size="8" class="tlab" text-anchor="middle">${x.date.slice(8, 10)}.${x.date.slice(5, 7)}</text>`; }).join('')}</svg>`;
 }
 async function updateFuelWarn(){
   const el = $('#fwarn'), d = fdraft; if (!el || !d) return; const all = await DB.all('fuel'), w = [];
   const dw = dateWarn(d.date); if (dw) w.push(dw);
   if (d.liters > 200) w.push('Miktar çok yüksek görünüyor.');
+  if (d.full && d.liters > 0 && !d.odo) w.push('Depoyu doldurdun ama kilometre yok: bu dolumdan geriye doğru tüketim hesaplanamaz. Kilometreyi yazarsan hesap sürer.');
   if (d.unit_price && (d.unit_price < 5 || d.unit_price > 300)) w.push('Birim fiyat olağan dışı görünüyor.');
   let fix = '';
   if (fuelBad(d)) { const l = d.liters, p = d.unit_price;
@@ -1180,7 +1272,7 @@ async function saveFuel(){
   if (d.isNew) { const all = await DB.all('fuel'); const dup = all.find(x => x.date === d.date && Math.abs(x.total - d.total) < 0.01 && key(normStation(x.station)) === key(normStation(d.station)));
     if (dup && !confirm('Aynı istasyon, gün ve tutarda başka bir kayıt var. Yine de kaydedilsin mi?')) return; }
   const r = {...d}; delete r.isNew; r.station = normStation(r.station); if (!r.created) r.created = Date.now();
-  await DB.put(r, 'fuel'); learnStation(r.station); fdraft = null; fph = []; toast('Kaydedildi'); show('yakit');
+  await DB.put(r, 'fuel'); learnStation(r.station); fdraft = null; fph = []; flashId = r.id; toast('Kaydedildi'); show('yakit');
 }
 async function addFuelPhoto(f){
   if (!f) return;
@@ -1218,10 +1310,12 @@ async function renderFuelReview(){
     <div><label class="f">Tutar (TL)</label><input data-fk="total" inputmode="decimal" value="${d.total || ''}"></div></div>
     <label class="f">Kilometre (göstergedeki)</label><input data-fk="odo" inputmode="numeric" placeholder="Örn. 45230" value="${d.odo || ''}">
     <div class="sub" style="margin-top:4px">${last ? `Son kayıt: ${last.odo.toLocaleString('tr-TR')} km (${shortDate(last.date)}). ` : ''}Kilometreyi yazarsan tüketimi hesaplarım.</div>
-    <div class="chk"><input type="checkbox" data-fk="full" id="ffull" ${d.full ? 'checked' : ''}><label for="ffull">Depoyu doldurdum<div class="sub">Tüketim hesabı için dolu depo kayıtları gerekir. Kısmi dolum yaptıysan işareti kaldır.</div></label></div>
+    <label class="f">Dolum şekli</label>
+    <div class="seg" style="margin:4px 0 6px"><button data-act="ffull" data-v="1" class="${d.full ? 'on' : ''}">Depoyu doldurdum</button><button data-act="ffull" data-v="0" class="${d.full ? '' : 'on'}">Kısmi dolum</button></div>
+    <div class="sub">${d.full ? 'Tüketim, iki "doldurdum" kaydı arasındaki tüm yakıt (araya giren kısmi dolumlar dahil) ve gidilen km üzerinden hesaplanır.' : 'Kısmi dolumda kilometre yazmak şart değil. Bu litre, bir sonraki "Depoyu doldurdum" kaydında tüketime katılır.'}</div>
     <label class="f">Not (isteğe bağlı)</label><input data-fk="note" value="${esc(d.note || '')}">
   </div>
-  <button class="btn" data-act="fsave">💾 Kaydet</button>
+  <button class="btn stick" data-act="fsave">💾 Kaydet</button>
   ${d.isNew ? '' : '<button class="btn bad" data-act="fdelete">🗑️ Sil</button>'}
   <button class="btn alt" data-act="fcancel">Vazgeç</button>`;
   updateFuelWarn();
@@ -1238,22 +1332,38 @@ async function renderFuel(){
   if (fph.length) return renderFuelPrep();
   const all = (await DB.all('fuel')).sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
   const v = vehicle(); const segs = fuelSegments(all), segBy = {}; segs.forEach(x => segBy[x.id] = x);
-  const addCard = `<div class="card"><b>Yeni yakıt fişi</b><div class="sub">Fişin fotoğrafını çek; litre, fiyat ve tutarı okurum. Kilometreyi sen yazarsın.</div>
-    <label class="btn" style="margin-top:12px">📷 Fotoğraf çek<input id="ff1" type="file" accept="image/*" capture="environment" hidden></label>
-    <label class="btn alt">🖼️ Galeriden seç<input id="ff2" type="file" accept="image/*" hidden></label>
-    <button class="btn alt" data-act="fmanual">✍️ Elle ekle</button></div>`;
+  const addCard = `<div class="row" style="margin-bottom:12px"><label class="btn" style="margin:0;flex:1.4">📷 Fiş çek<input id="ff1" type="file" accept="image/*" capture="environment" hidden></label>
+    <label class="btn alt" style="margin:0;flex:1">🖼️ Galeri<input id="ff2" type="file" accept="image/*" hidden></label>
+    <button class="btn alt" data-act="fmanual" style="margin:0;flex:1">✍️ Elle</button></div>`;
   let html = `<h2>Yakıt${v.name ? ` <span class="sub" style="font-weight:600">· ${esc(v.name)}</span>` : ''}</h2>${addCard}`;
   if (!all.length) html += `<div class="card empty"><div class="e">⛽</div><b>Henüz yakıt kaydı yok</b><p>İlk yakıt fişini ekle. Her alımda kilometreyi de yazarsan, iki dolu depo arasındaki tüketimi (L/100 km) ve km başı maliyeti hesaplarım.</p><button class="btn" data-act="opensheet">📷 Yakıt fişi ekle</button></div>`;
   else {
     const main = all[0].fuel, mAll = all.filter(r => r.fuel === main), unit = funit(main);
-    const mk = all[0].date.slice(0, 7), monthRecs = all.filter(r => r.date.startsWith(mk)), monthTot = monthRecs.reduce((s, r) => s + r.total, 0), monthL = monthRecs.filter(r => r.fuel === main).reduce((s, r) => s + r.liters, 0);
-    const ok = segs.filter(x => x.fuel === main && !x.odd).slice(-5), sd = ok.reduce((s, x) => s + x.dist, 0);
-    const cons = sd ? ok.reduce((s, x) => s + x.liters, 0) / sd * 100 : 0, perKm = sd ? ok.reduce((s, x) => s + x.cost, 0) / sd : 0;
-    const odos = all.filter(r => r.odo > 0).map(r => r.odo), span = odos.length > 1 ? Math.max(...odos) - Math.min(...odos) : 0;
-    html += `<div class="card hero"><div class="mut">${mk === today().slice(0, 7) ? 'Bu ay' : monthName(mk)} yakıt</div><div class="big">${TRY(monthTot)}</div>
-      <div class="mut">${monthRecs.length} alım · ${n1(monthL)} ${unit} ${esc(main)}</div>
-      <div class="fstats"><div><b>${cons ? n1(cons) : '—'}</b><span>${unit}/100 km</span></div><div><b>${perKm ? TRY(perKm) : '—'}</b><span>km başı</span></div><div><b>${span ? span.toLocaleString('tr-TR') : '—'}</b><span>kayıtlı km</span></div></div>
-      ${cons ? '' : '<div class="sub" style="margin-top:10px">Tüketim için kilometreli en az iki dolu depo kaydı gerekir.</div>'}</div>`;
+    const R = fuelRange(fperiod), S = fuelStats(all, segs, main, R.from, R.to), P = R.pf ? fuelStats(all, segs, main, R.pf, R.pt) : null;
+    const dSp = P && P.spent > 0 && S.spent > 0 ? pct(S.spent, P.spent) : null;
+    const okAll = segs.filter(x => x.fuel === main && !x.odd), recent = okAll.slice(-5), rd = recent.reduce((q, x) => q + x.dist, 0), recCons = rd ? recent.reduce((q, x) => q + x.liters, 0) / rd * 100 : 0;
+    const one = okAll.filter(x => x.fills === 1).slice(-6), range = one.length ? one.reduce((q, x) => q + x.dist, 0) / one.length : 0, tankL = one.length ? one.reduce((q, x) => q + x.liters, 0) / one.length : 0;
+    html += `<div class="seg">${[['ay', 'Bu ay'], ['3ay', '3 ay'], ['yil', 'Yıl'], ['tum', 'Tümü']].map(([k, l]) => `<button data-act="fperiod" data-p="${k}" class="${fperiod === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="card hero"><div class="mut">${R.label} yakıt</div><div class="big" data-count="${r2(S.spent)}">${TRY(S.spent)}</div>
+      <div class="mut">${S.n} alım${S.liters ? ` · ${n1(S.liters)} ${unit} ${esc(main)}` : ''}${dSp !== null && Math.abs(dSp) >= 0.5 ? ` · ${fperiod === 'ay' ? 'geçen aya' : 'önceki döneme'} göre ${arrow(dSp)}` : ''}</div>
+      <div class="fstats"><div><b>${S.cons ? n1(S.cons) : '—'}</b><span>${unit}/100 km</span></div><div><b>${S.perKm ? TRY(S.perKm) : '—'}</b><span>km başı</span></div><div><b>${S.dist ? S.dist.toLocaleString('tr-TR') : '—'}</b><span>km (ölçülen)</span></div></div>
+      ${S.cons ? '' : `<div class="sub" style="margin-top:10px">${S.n ? 'Bu dönemde tüketim için kilometreli iki dolu depo kaydı yok.' : 'Bu dönemde kayıt yok.'}</div>`}</div>`;
+    const tiles = [[S.avgPrice ? TRY(S.avgPrice) : '—', `ort. ${unit} fiyatı`], [S.perKm ? TRY(S.perKm * 100) : '—', '100 km maliyeti'], [S.n ? TRY(S.spent / S.n) : '—', 'alım başı tutar'], [range ? Math.round(range).toLocaleString('tr-TR') + ' km' : '—', 'depo başına menzil']];
+    html += `<div class="ftiles">${tiles.map(t => `<div class="ftile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('')}</div>`;
+    const cs = segs.filter(x => x.fuel === main);
+    if (cs.length) { const best = okAll.length ? okAll.reduce((a, x) => x.l100 < a.l100 ? x : a) : null, worst = okAll.length ? okAll.reduce((a, x) => x.l100 > a.l100 ? x : a) : null;
+      html += `<div class="card"><b>Tüketim</b> <span class="sub">(${unit}/100 km, her dolu depo arası)</span>${consChart(cs, recCons)}
+        <div class="sub">${recCons ? `Son ${recent.length} dolum ortalaması ${n1(recCons)}` : ''}${best && okAll.length > 1 ? ` · en iyi ${n1(best.l100)} · en yüksek ${n1(worst.l100)}` : ''}${cs.some(x => x.odd) ? ' · kırmızı çubuk: olağan dışı, ortalamaya katılmadı' : ''}</div></div>`; }
+    const ins = [], last = all[0], gaps = []; const mSorted = [...mAll].sort((a, b) => a.date.localeCompare(b.date));
+    for (let i = 1; i < mSorted.length; i++) { const g = daysBetween(mSorted[i - 1].date, mSorted[i].date); if (g > 0) gaps.push(g); }
+    const ds = daysBetween(last.date, today()); ins.push(`⏱️ Son dolum ${ds <= 0 ? 'bugün' : ds + ' gün önce'} (${shortDate(last.date)}).`);
+    if (gaps.length >= 2) { const sg2 = [...gaps].sort((a, b) => a - b), med = sg2[Math.floor(sg2.length / 2)], nx = daysBetween(today(), addDaysISO(mSorted[mSorted.length - 1].date, med));
+      ins.push(`🔁 Ortalama dolum aralığın ${med} gün. ${nx > 1 ? `Sonraki dolum yaklaşık ${nx} gün sonra.` : nx >= 0 ? 'Sonraki dolum zamanı yaklaştı.' : 'Dolum zamanı geçmiş olabilir; kayıt atlamış olabilirsin.'}`); }
+    if (tankL) ins.push(`⛽ Depoyu doldurduğunda ortalama ${n1(tankL)} ${unit} alıyorsun; bununla ortalama ${Math.round(range).toLocaleString('tr-TR')} km gidiyorsun (son ${one.length} tam dolum).`);
+    const part = mAll.filter(r => !r.full && r.date >= R.from && r.date <= R.to).length; if (part) ins.push(`🔸 ${R.label}: ${part} kısmi dolum yaptın. Litreleri bir sonraki dolu depo kaydında tüketime katıldı.`);
+    if (S.dist && S.perKm) ins.push(`🛣️ ${R.label}: ${S.dist.toLocaleString('tr-TR')} km ölçüldü, km başı ${TRY(S.perKm)}.`);
+    const nokm = Object.keys(segs.issues || {}).length; if (nokm) ins.push(`⚠️ ${nokm} dolu depo kaydında kilometre eksik ya da tutarsız; bu aralıklar hesaba katılmadı. Satıra dokunup kilometreyi düzelt.`);
+    html += `<div class="card"><b>Özet</b>${ins.map(x => `<div class="sub" style="margin-top:8px;font-size:14px">${x}</div>`).join('')}</div>`;
     const by = {}; all.forEach(r => by[r.date.slice(0, 7)] = (by[r.date.slice(0, 7)] || 0) + r.total);
     html += `<div class="card"><b>Aylık yakıt harcaması</b>${miniBars(by)}</div>`;
     const pts = [...mAll].sort((a, b) => a.date.localeCompare(b.date)).slice(-12);
@@ -1261,7 +1371,7 @@ async function renderFuel(){
       const xy = pts.map((x, i) => [i / (pts.length - 1) * W, mx === mn ? H / 2 : H - 6 - (x.unit_price - mn) / (mx - mn) * (H - 12)]);
       const lastP = pts[pts.length - 1].unit_price, prevP = pts[pts.length - 2].unit_price;
       html += `<div class="card"><b>${esc(main)} fiyatı</b> <span class="sub">(birim fiyat)</span><div class="big" style="font-size:26px;margin-top:4px">${TRY(lastP)} ${Math.abs(pct(lastP, prevP)) >= 0.5 ? arrow(pct(lastP, prevP)) : ''}</div>
-        <svg viewBox="0 0 ${W} ${H}" style="width:100%;margin:8px 0 2px"><polyline class="pline" points="${xy.map(a => a.join(',')).join(' ')}"/>${xy.map(a => `<circle class="pdot" cx="${a[0]}" cy="${a[1]}" r="3.5"${a[2] ? ' style="fill:var(--ok)"' : ''}/>`).join('')}</svg>
+        <svg viewBox="-8 -4 ${W + 16} ${H + 8}" style="width:100%;margin:8px 0 2px"><polyline class="pline" points="${xy.map(a => a.join(',')).join(' ')}"/>${xy.map(a => `<circle class="pdot" cx="${a[0]}" cy="${a[1]}" r="3.5"${a[2] ? ' style="fill:var(--ok)"' : ''}/>`).join('')}</svg>
         <div class="sub">En düşük ${TRY(mn)} · en yüksek ${TRY(mx)} · ${pts.length} alım</div></div>`; }
     const st = {}; mAll.forEach(r => { const k = normStation(r.station) || '—'; const o = st[k] = st[k] || {l:0, t:0, n:0}; o.l += r.liters; o.t += r.total; o.n++; });
     const sa = Object.entries(st).map(([k, o]) => ({k, avg:o.t / o.l, n:o.n})).sort((a, b) => a.avg - b.avg);
@@ -1275,6 +1385,7 @@ async function renderFuel(){
   }
   view.innerHTML = html;
   $('#ff1').onchange = $('#ff2').onchange = e => addFuelPhoto(e.target.files[0]);
+  animateNumbers();
 }
 
 /* ================= ÜRÜN KARŞILAŞTIRMA (marka / boyut / fiyat) ================= */
@@ -1452,7 +1563,7 @@ async function renderCompare(){
   if (mg) html += `<div class="card"><b>🤖 Yapay zeka yorumu</b><div id="cmpai" style="margin-top:8px">${cmpNoteHtml(T, mg)}</div></div>`;
   html += `<p class="sub">Marka, boyut veya ürün cinsi yanlışsa satıra dokunup düzeltebilirsin; düzeltmen hatırlanır.</p>`;
   view.innerHTML = html;
-  maybeEnrich();
+  maybeEnrich(); animateNumbers();
 }
 const cmpSig = (T, G) => T.type + '|' + G.list.map(V => `${V.vk}:${V.last.p.toFixed(2)}:${V.last.d}`).join(';');
 function cmpNoteHtml(T, G){
@@ -1541,6 +1652,9 @@ async function renderSettings(){
   <div class="card"><b>Uygulama</b>
     <label class="f">Ortadaki kamera düğmesine dokununca</label>
     <select id="fabsel"><option value="menu" ${localStorage.getItem('fabmode') !== 'cam' ? 'selected' : ''}>Menü açılsın</option><option value="cam" ${localStorage.getItem('fabmode') === 'cam' ? 'selected' : ''}>Doğrudan kamera açılsın (uzun basınca menü)</option></select>
+    <label class="f">Animasyonlar</label>
+    <select id="animsel"><option value="on" ${localStorage.getItem('anim') !== 'off' ? 'selected' : ''}>Açık</option><option value="off" ${localStorage.getItem('anim') === 'off' ? 'selected' : ''}>Kapalı</option></select>
+    <div class="sub">Telefonun "Hareketi Azalt" ayarından bağımsız çalışır.</div>
     <label class="f">Günlük açılış özeti</label>
     <select id="welsel"><option value="off" ${localStorage.getItem('welcome') !== 'on' ? 'selected' : ''}>Gösterme</option><option value="on" ${localStorage.getItem('welcome') === 'on' ? 'selected' : ''}>Günde bir kez göster</option></select></div>
   <div class="card"><b>Bütçe</b>
@@ -1566,7 +1680,7 @@ async function renderSettings(){
     <input id="pin1" type="password" inputmode="numeric" placeholder="${pinHash() ? 'Mevcut PIN' : '4-8 haneli yeni PIN'}">
     ${pinHash() ? '<button class="btn alt" data-act="rmpin">PIN\'i kaldır</button>' : '<button class="btn" data-act="setpin">PIN koy</button>'}</div>
   <p class="mut">Veriler tarayıcı içinde saklanır. Tarayıcı verilerini temizlersen veya uygulamayı kaldırırsan gider; arada bir yedek indir.</p>
-   <p class="mut" style="text-align:center;font-size:12px">Sürüm v31</p>`;
+   <p class="mut" style="text-align:center;font-size:12px">Sürüm v34</p>`;
   accordion();
   $('#imp').onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()); const recs = Array.isArray(j) ? j : (j.receipts || []); let n = 0, bad = 0, fn = 0;
     for (const r of recs) { if (r && r.id && validDate(r.date) && Array.isArray(r.items)) { await DB.put(r); n++; } else bad++; }
@@ -1585,6 +1699,7 @@ document.addEventListener('change', e => {
   else if (t.id === 'qsel') { qStore = t.value; fillList(); }
   else if (t.id === 'bkkeysel') { localStorage.setItem('bkkey', t.value); toast('Kaydedildi'); }
   else if (t.id === 'fabsel') { localStorage.setItem('fabmode', t.value); toast('Kaydedildi'); }
+  else if (t.id === 'animsel') { localStorage.setItem('anim', t.value); document.documentElement.classList.toggle('noanim', t.value === 'off'); toast(t.value === 'off' ? 'Animasyonlar kapalı' : 'Animasyonlar açık'); }
   else if (t.id === 'welsel') { localStorage.setItem('welcome', t.value); toast('Kaydedildi'); }
   else if (t.id === 'themesel') { localStorage.setItem('theme', t.value); applyTheme(); }
   else if (t.dataset.fk && fdraft) { onInput(e); if (t.dataset.fk === 'fuel') updateFuelWarn(); }
@@ -1636,7 +1751,7 @@ document.addEventListener('click', async e => {
   else if (a === 'addrow') { draft.items.push(normItem({name:'', qty:1})); renderReview(); }
   else if (a === 'adddiff') { const f = +(draft.total - itemsSum(draft)).toFixed(2); if (f > 0) { const bag = f <= 5;
     draft.items.push(normItem({name:bag ? 'Poşet' : 'Diğer', generic:bag ? 'poşet' : 'diğer', qty:1, unit:'adet', line_total:f, category:'Diğer'})); } renderReview(); }
-  else if (a === 'rm') { draft.items.splice(+el.dataset.i, 1); renderReview(); }
+  else if (a === 'rm') { const row = el.closest('.item'), i = +el.dataset.i; if (row) { row.classList.add('out'); await new Promise(r => setTimeout(r, 190)); } draft.items.splice(i, 1); renderReview(); }
   else if (a === 'cancel') { const was = draft; draft = null; if (was && !was.isNew) { detailId = was.id; show(detailFrom); } else { detailId = null; show('fisler'); } }
   else if (a === 'save') {
     if (!validDate(draft.date)) { toast('Tarih gerekli'); return; }
@@ -1654,7 +1769,7 @@ document.addEventListener('click', async e => {
     learnCats(r.items); learnNames(r.items); learnStore(r.store); learnStoreRaw(r.store_raw, r.store);
     const msg = await budgetAlert(r);
     draft = null; detailId = r.id; if (wasNew) detailFrom = 'fisler';
-    toast('Kaydedildi' + (msg ? ' — ' + msg : '')); okFlash(); buzz([15, 40, 15]); show(detailFrom); }
+    toast('Kaydedildi' + (msg ? ' — ' + msg : '')); okFlash(); buzz([15, 40, 15]); flashId = r.id; show(detailFrom); }
   else if (a === 'delete') { const id = draft.id; draft = null; detailId = null; await delReceipts([id]); show(detailFrom); }
   else if (a === 'view') { detailId = el.dataset.id; detailFrom = tab; show(tab); }
   else if (a === 'back') { detailId = null; show(tab); }
@@ -1682,6 +1797,8 @@ document.addEventListener('click', async e => {
   else if (a === 'fdelete') { if (confirm('Bu yakıt kaydı silinsin mi?')) { await DB.del(fdraft.id, 'fuel'); fdraft = null; renderFuel(); } }
   else if (a === 'ffix') fuelFix(el.dataset.w);
   else if (a === 'fedit') { const r = (await DB.all('fuel')).find(x => x.id === el.dataset.id); if (r) { fdraft = JSON.parse(JSON.stringify(r)); fdraft.isNew = false; renderFuel(); } }
+  else if (a === 'ffull') { if (fdraft) { fdraft.full = el.dataset.v === '1'; renderFuelReview(); } }
+  else if (a === 'fperiod') { fperiod = el.dataset.p; renderFuel(); }
   else if (a === 'fall') { fshowAll = !fshowAll; renderFuel(); }
   else if (a === 'savevehicle') { LS.set('vehicle', {name:$('#vname').value.trim(), fuel:$('#vfuel').value}); toast('Araç bilgisi kaydedildi'); }
   else if (a === 'fexportcsv') { const rows = [['tarih','istasyon','yakit','miktar','birim_fiyat','tutar','km','depo_dolu','not']];
@@ -1988,7 +2105,7 @@ document.addEventListener('focusin', e => { if (typing(e)) document.body.classLi
 document.addEventListener('focusout', e => { if (!typing(e)) return; setTimeout(() => { if (typing({target:document.activeElement || document.body})) return; document.body.classList.remove('kb'); window.scrollTo(0, window.scrollY); const n = $('#nav'); n.style.display = 'none'; void n.offsetHeight; n.style.display = ''; }, 150); });
 if (window.visualViewport) visualViewport.addEventListener('resize', () => { const n = $('#nav'); n.style.bottom = ''; });
 ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
-DB.open().then(async () => { await restoreKey(); show('fisler'); maybeWelcome(); }).catch(() => { view.innerHTML = '<div class="card err">Veritabanı açılamadı. Gizli sekmede olabilirsin; normal sekmede aç.</div>'; });
+DB.open().then(async () => { await restoreKey(); const lt = localStorage.getItem('lasttab'); show(['yakit', 'rapor'].includes(lt) ? lt : 'fisler'); maybeWelcome(); }).catch(() => { view.innerHTML = '<div class="card err">Veritabanı açılamadı. Gizli sekmede olabilirsin; normal sekmede aç.</div>'; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // iPhone standalone: sabit menü kısa sayfalarda yukarıda kalabiliyor; gerçek ekran altına göre düzelt
@@ -2025,6 +2142,24 @@ document.addEventListener('click', () => setTimeout(fixNav, 350));
     if (tab !== 'fisler') show('fisler');
   }
 })();
+
+/* büyük tutarlar sayılarak açılır (sekme geçişinde bir kez) */
+let animNext = false; try { document.documentElement.classList.toggle('noanim', localStorage.getItem('anim') === 'off'); } catch(e) {}
+function animateNumbers(){
+  if (!animNext) return; animNext = false;
+  if (document.documentElement.classList.contains('noanim')) return;
+  document.querySelectorAll('#view .hero .big, #view .fstats b, #view .ftile b').forEach(el => {
+    if (el.children.length) return; const fin = el.textContent.trim(), m = fin.match(/^(₺?)(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d+))?(\D*)$/); if (!m) return;
+    const dec = m[3] ? m[3].length : 0, to = parseFloat(m[2].replace(/\./g, '') + (m[3] ? '.' + m[3] : '')); if (!(to > 0)) return;
+    const f = v => m[1] + v.toLocaleString('tr-TR', {minimumFractionDigits:dec, maximumFractionDigits:dec}) + m[4], t0 = performance.now(), D = 700;
+    const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = k < 1 ? f(to * e) : fin; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step); });
+}
+
+/* kayıttan sonra liste açılınca yeni/düzenlenen satır kısa süre vurgulanır (ikincil hareket) */
+let flashId = null;
+new MutationObserver(() => { if (!flashId) return; const el = document.querySelector('#view [data-id="' + flashId + '"]'); if (!el) return; const id = flashId; flashId = null;
+  el.classList.add('flash'); try { el.scrollIntoView({block:'center', behavior:'smooth'}); } catch(e) {} setTimeout(() => el.classList.remove('flash'), 1700); }).observe(document.getElementById('view'), {childList:true});
 </script>
 </body>
 </html>

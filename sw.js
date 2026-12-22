@@ -1,4 +1,4 @@
-const V = 'fis-v31';
+const V = 'fis-v34';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
